@@ -139,7 +139,21 @@ export default function AdminDashboard() {
 
   if (stats.isLoading || bookings.isLoading)
     return <FullLoader label="Loading console…" />;
-  const s = stats.data!;
+  if (stats.isError || !stats.data)
+    return (
+      <PageWrap>
+        <div className="flex h-64 flex-col items-center justify-center gap-3 text-center">
+          <p className="text-sm font-semibold text-red-400">Failed to load dashboard stats</p>
+          <button
+            onClick={() => stats.refetch()}
+            className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-deep"
+          >
+            Retry
+          </button>
+        </div>
+      </PageWrap>
+    );
+  const s = stats.data;
   const recent = (bookings.data?.bookings ?? [])
     .slice()
     .sort(

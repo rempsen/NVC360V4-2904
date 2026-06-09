@@ -8,6 +8,25 @@ import { putObject } from "../lib/storage";
 import { rateLimit, keyByIp } from "../lib/rate-limit";
 import { fireEvent } from "../../services/dispatch";
 
+/** Fallback types for core fields that may be missing `type` in legacy rows */
+const CORE_KEY_TYPES: Record<string, string> = {
+  name: "text",
+  email: "email",
+  phone: "tel",
+  address: "address",
+  message: "textarea",
+  service_type: "select",
+  preferred_date: "date",
+  company_name: "text",
+};
+
+function normalizePublicFields(raw: any[]): any[] {
+  return raw.map((f: any) => ({
+    ...f,
+    type: f.type || CORE_KEY_TYPES[f.key] || "text",
+  }));
+}
+
 /**
  * PUBLIC, UNAUTHENTICATED tenant intake forms.
  *
@@ -160,7 +179,7 @@ export const publicFormsRoutes = new Hono()
       form: {
         title: form.title,
         intro: form.intro,
-        fields: JSON.parse(form.fields || "[]"),
+        fields: normalizePublicFields(JSON.parse(form.fields || "[]")),
         sections: JSON.parse(form.sections || "[]"),
         brandColor: form.brandColor,
         logoUrl: form.logoUrl,

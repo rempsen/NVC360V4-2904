@@ -41,6 +41,12 @@ type Service = { id: string; name: string; category: string };
 
 const CORE_KEYS = new Set(["name", "email", "phone", "address", "serviceType", "preferredAt", "notes", "photo"]);
 
+// Fallback types for core keys — defensive against legacy rows saved without type
+const CORE_KEY_TYPES: Record<string, string> = {
+  name: "text", email: "email", phone: "phone", address: "address",
+  serviceType: "select", preferredAt: "date", notes: "textarea", photo: "file",
+};
+
 export default function IntakeForm() {
   const [, params] = useRoute("/f/:companyId/:slug");
   const companyId = params?.companyId ?? "";
@@ -137,6 +143,9 @@ export default function IntakeForm() {
   const renderField = (f: FieldCfg) => {
     if (!f.enabled) return null;
     const req = f.required;
+    // Defensive: resolve missing type from core key map or default to "text"
+    const fType = f.type || CORE_KEY_TYPES[f.key] || "text";
+    f = { ...f, type: fType };
 
     // serviceType maps to the live services dropdown
     if (f.key === "serviceType") {

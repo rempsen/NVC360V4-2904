@@ -42,14 +42,15 @@ import { StatusBadge, Button, FullLoader } from "../../components/ui";
 const API = ((Constants.expoConfig?.extra?.apiUrl as string) ?? "").replace(/\/$/, "");
 
 // status -> next manual action.
-// Arrival & job-start are now automatic via geofence, so the only buttons a
-// tech taps are "Start driving" (sends the customer their on-the-way text) and
-// "Job Complete" at the end.
-const FLOW: Record<string, { next: string; label: string; variant: any }> = {
-  assigned: { next: "enroute", label: "Start driving", variant: "primary" },
-  enroute: { next: "completed", label: "Complete job", variant: "success" },
-  arrived: { next: "completed", label: "Complete job", variant: "success" },
-  in_progress: { next: "completed", label: "Complete job", variant: "success" },
+// "Start driving"  → enroute  (triggers on-my-way SMS to customer)
+// "I've Arrived"   → arrived  (manual fallback; geofence auto-arrives at radius)
+// "Complete job"   → completed
+const FLOW: Record<string, { next: string; label: string; variant: any; hint?: string }> = {
+  assigned:    { next: "enroute",   label: "Start driving",  variant: "primary" },
+  enroute:     { next: "arrived",   label: "I've Arrived",   variant: "outline",
+                 hint: "You'll be checked in automatically when you reach the address." },
+  arrived:     { next: "completed", label: "Complete job",   variant: "success" },
+  in_progress: { next: "completed", label: "Complete job",   variant: "success" },
 };
 
 // states where we keep pinging GPS (drives mileage + geofence auto-arrive/clock)
@@ -603,6 +604,9 @@ export default function JobDetail() {
                 }
               }}
             />
+            {action.hint ? (
+              <Text style={s.footerHint}>{action.hint}</Text>
+            ) : null}
           </View>
         )}
         {j.status === "completed" && (
@@ -753,4 +757,5 @@ const s = StyleSheet.create({
   },
   doneBanner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   doneTxt: { color: C.green, fontSize: 14, fontWeight: "700" },
+  footerHint: { color: C.textMuted, fontSize: 12, textAlign: "center", marginTop: 8 },
 });

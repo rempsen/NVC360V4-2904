@@ -82,7 +82,14 @@ export default function AdminZones() {
   // init map
   useEffect(() => {
     if (!elRef.current || mapRef.current) return;
-    const map = L.map(elRef.current, { zoomControl: true, attributionControl: false }).setView(WPG, 11);
+    // React StrictMode double-mounts — clean up any stale Leaflet state on the container
+    const el = elRef.current as HTMLDivElement & { _leaflet_id?: number };
+    if (el._leaflet_id != null) {
+      delete el._leaflet_id;
+      // Remove any leftover Leaflet DOM children from the previous mount
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    const map = L.map(el, { zoomControl: true, attributionControl: false }).setView(WPG, 11);
     L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(map);
     map.on("click", (e: L.LeafletMouseEvent) => {
       if (!drawingRef.current) return;
